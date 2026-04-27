@@ -1,0 +1,285 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.app_user (
+  user_id integer NOT NULL DEFAULT nextval('app_user_user_id_seq'::regclass),
+  name character varying NOT NULL,
+  email character varying NOT NULL UNIQUE,
+  created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT app_user_pkey PRIMARY KEY (user_id)
+);
+CREATE TABLE public.app_users (
+  user_id integer NOT NULL DEFAULT nextval('app_users_user_id_seq'::regclass),
+  name character varying,
+  email character varying UNIQUE,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT app_users_pkey PRIMARY KEY (user_id)
+);
+CREATE TABLE public.author (
+  author_id integer NOT NULL DEFAULT nextval('author_author_id_seq'::regclass),
+  full_name character varying NOT NULL,
+  affiliation character varying,
+  email character varying UNIQUE,
+  orcid_id character varying UNIQUE,
+  CONSTRAINT author_pkey PRIMARY KEY (author_id)
+);
+CREATE TABLE public.authors (
+  author_id integer NOT NULL DEFAULT nextval('authors_author_id_seq'::regclass),
+  full_name character varying,
+  affiliation character varying,
+  email character varying UNIQUE,
+  orcid_id character varying UNIQUE,
+  CONSTRAINT authors_pkey PRIMARY KEY (author_id)
+);
+CREATE TABLE public.categories (
+  category_id integer NOT NULL DEFAULT nextval('categories_category_id_seq'::regclass),
+  name character varying,
+  arxiv_code character varying UNIQUE,
+  CONSTRAINT categories_pkey PRIMARY KEY (category_id)
+);
+CREATE TABLE public.category (
+  category_id integer NOT NULL DEFAULT nextval('category_category_id_seq'::regclass),
+  name character varying NOT NULL,
+  arxiv_code character varying,
+  CONSTRAINT category_pkey PRIMARY KEY (category_id)
+);
+CREATE TABLE public.citation (
+  citing_paper_id integer NOT NULL,
+  cited_paper_id integer NOT NULL,
+  citation_context text,
+  CONSTRAINT citation_pkey PRIMARY KEY (citing_paper_id, cited_paper_id)
+);
+CREATE TABLE public.citations (
+  citation_id integer NOT NULL DEFAULT nextval('citations_citation_id_seq'::regclass),
+  citing_paper_id integer,
+  cited_paper_id integer,
+  citation_context text,
+  CONSTRAINT citations_pkey PRIMARY KEY (citation_id),
+  CONSTRAINT citations_citing_paper_id_fkey FOREIGN KEY (citing_paper_id) REFERENCES public.papers(paper_id),
+  CONSTRAINT citations_cited_paper_id_fkey FOREIGN KEY (cited_paper_id) REFERENCES public.papers(paper_id)
+);
+CREATE TABLE public.deadlock_test1 (
+  id integer NOT NULL,
+  value text,
+  CONSTRAINT deadlock_test1_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.deadlock_test2 (
+  id integer NOT NULL,
+  value text,
+  CONSTRAINT deadlock_test2_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.documents (
+  id bigint NOT NULL DEFAULT nextval('documents_id_seq'::regclass),
+  content text,
+  embedding USER-DEFINED,
+  CONSTRAINT documents_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.embedding_models (
+  model_id integer NOT NULL DEFAULT nextval('embedding_models_model_id_seq'::regclass),
+  model_name character varying,
+  dimensions integer,
+  is_active boolean DEFAULT false,
+  deployed_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT embedding_models_pkey PRIMARY KEY (model_id)
+);
+CREATE TABLE public.embeddings_drift (
+  drift_id integer NOT NULL DEFAULT nextval('embeddings_drift_drift_id_seq'::regclass),
+  model_id integer,
+  drift_score double precision,
+  measured_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT embeddings_drift_pkey PRIMARY KEY (drift_id)
+);
+CREATE TABLE public.paper (
+  paper_id integer NOT NULL,
+  title text,
+  venue_name text,
+  abstract text,
+  embedding_vector USER-DEFINED,
+  published_date date,
+  arxiv_id character varying,
+  created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+  venue_id integer,
+  CONSTRAINT paper_pkey PRIMARY KEY (paper_id)
+);
+CREATE TABLE public.paper_1nf (
+  paper_id integer,
+  title text,
+  author_name text,
+  category_name text,
+  venue_name text
+);
+CREATE TABLE public.paper_2nf (
+  paper_id integer,
+  title character varying,
+  venue_name text
+);
+CREATE TABLE public.paper_3nf (
+  paper_id integer NOT NULL,
+  title text,
+  venue_id integer,
+  CONSTRAINT paper_3nf_pkey PRIMARY KEY (paper_id),
+  CONSTRAINT paper_3nf_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venue(venue_id)
+);
+CREATE TABLE public.paper_4nf_before (
+  paper_id integer,
+  title text,
+  author_name text,
+  category_name text
+);
+CREATE TABLE public.paper_5nf_before (
+  paper_id integer,
+  author_name text,
+  category_name text,
+  venue_name text
+);
+CREATE TABLE public.paper_author (
+  paper_id integer NOT NULL,
+  author_name text NOT NULL,
+  CONSTRAINT paper_author_pkey PRIMARY KEY (paper_id, author_name)
+);
+CREATE TABLE public.paper_authors (
+  paper_author_id integer NOT NULL DEFAULT nextval('paper_authors_paper_author_id_seq'::regclass),
+  paper_id integer,
+  author_id integer,
+  author_order integer DEFAULT 1,
+  CONSTRAINT paper_authors_pkey PRIMARY KEY (paper_author_id),
+  CONSTRAINT paper_authors_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES public.papers(paper_id),
+  CONSTRAINT paper_authors_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.authors(author_id)
+);
+CREATE TABLE public.paper_bcnf (
+  paper_id integer NOT NULL,
+  title text,
+  CONSTRAINT paper_bcnf_pkey PRIMARY KEY (paper_id)
+);
+CREATE TABLE public.paper_bcnf_before (
+  paper_id integer,
+  title text,
+  author_name text,
+  category_name text
+);
+CREATE TABLE public.paper_before_3nf (
+  paper_id integer NOT NULL DEFAULT nextval('paper_before_3nf_paper_id_seq'::regclass),
+  title text,
+  abstract text,
+  venue_id integer,
+  venue_name text,
+  author_name text,
+  category_name text,
+  CONSTRAINT paper_before_3nf_pkey PRIMARY KEY (paper_id)
+);
+CREATE TABLE public.paper_categories (
+  paper_category_id integer NOT NULL DEFAULT nextval('paper_categories_paper_category_id_seq'::regclass),
+  paper_id integer,
+  category_id integer,
+  CONSTRAINT paper_categories_pkey PRIMARY KEY (paper_category_id),
+  CONSTRAINT paper_categories_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES public.papers(paper_id),
+  CONSTRAINT paper_categories_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(category_id)
+);
+CREATE TABLE public.paper_category (
+  paper_id integer NOT NULL,
+  category_id integer NOT NULL,
+  CONSTRAINT paper_category_pkey PRIMARY KEY (paper_id, category_id),
+  CONSTRAINT paper_category_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.category(category_id)
+);
+CREATE TABLE public.paper_category_bcnf (
+  paper_id integer NOT NULL,
+  category_name text NOT NULL,
+  CONSTRAINT paper_category_bcnf_pkey PRIMARY KEY (paper_id, category_name),
+  CONSTRAINT paper_category_bcnf_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES public.paper_bcnf(paper_id)
+);
+CREATE TABLE public.paper_naive (
+  paper_id integer NOT NULL DEFAULT nextval('paper_naive_paper_id_seq'::regclass),
+  title text,
+  abstract text,
+  authors text,
+  categories text,
+  venue_name character varying,
+  publisher character varying,
+  impact_factor numeric,
+  published_date date,
+  CONSTRAINT paper_naive_pkey PRIMARY KEY (paper_id)
+);
+CREATE TABLE public.paper_notion (
+  paper_id integer,
+  title text,
+  authors text,
+  categories text,
+  venue_name text
+);
+CREATE TABLE public.paper_versions (
+  version_id integer NOT NULL DEFAULT nextval('paper_versions_version_id_seq'::regclass),
+  paper_id integer,
+  version_number integer NOT NULL,
+  abstract text,
+  embedding_vector USER-DEFINED,
+  updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT paper_versions_pkey PRIMARY KEY (version_id)
+);
+CREATE TABLE public.papers (
+  paper_id integer NOT NULL DEFAULT nextval('papers_paper_id_seq'::regclass),
+  title character varying NOT NULL,
+  abstract text,
+  embedding_vector USER-DEFINED,
+  published_date date,
+  arxiv_id character varying UNIQUE,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT papers_pkey PRIMARY KEY (paper_id)
+);
+CREATE TABLE public.query_performance (
+  query_id integer NOT NULL DEFAULT nextval('query_performance_query_id_seq'::regclass),
+  search_id integer,
+  response_time_ms integer,
+  results_returned integer,
+  cache_hit boolean DEFAULT false,
+  executed_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT query_performance_pkey PRIMARY KEY (query_id),
+  CONSTRAINT query_performance_search_id_fkey FOREIGN KEY (search_id) REFERENCES public.search_history(search_id)
+);
+CREATE TABLE public.returns (
+  search_id integer NOT NULL,
+  paper_id integer NOT NULL,
+  similarity_score double precision,
+  CONSTRAINT returns_pkey PRIMARY KEY (search_id, paper_id)
+);
+CREATE TABLE public.search (
+  search_id integer NOT NULL,
+  query_text text,
+  query_embedding USER-DEFINED,
+  search_time timestamp without time zone,
+  user_id integer,
+  CONSTRAINT search_pkey PRIMARY KEY (search_id)
+);
+CREATE TABLE public.search_feedback (
+  feedback_id integer NOT NULL DEFAULT nextval('search_feedback_feedback_id_seq'::regclass),
+  search_id integer,
+  paper_id integer,
+  relevance_score double precision CHECK (relevance_score >= 0::double precision AND relevance_score <= 1::double precision),
+  feedback text,
+  CONSTRAINT search_feedback_pkey PRIMARY KEY (feedback_id),
+  CONSTRAINT search_feedback_search_id_fkey FOREIGN KEY (search_id) REFERENCES public.search_history(search_id),
+  CONSTRAINT search_feedback_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES public.papers(paper_id)
+);
+CREATE TABLE public.search_history (
+  search_id integer NOT NULL DEFAULT nextval('search_history_search_id_seq'::regclass),
+  query_text text,
+  user_id integer,
+  results_count integer DEFAULT 0,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT search_history_pkey PRIMARY KEY (search_id)
+);
+CREATE TABLE public.user_saved_papers (
+  saved_id integer NOT NULL DEFAULT nextval('user_saved_papers_saved_id_seq'::regclass),
+  user_id integer,
+  paper_id integer,
+  saved_at timestamp without time zone DEFAULT now(),
+  notes text,
+  CONSTRAINT user_saved_papers_pkey PRIMARY KEY (saved_id),
+  CONSTRAINT user_saved_papers_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES public.papers(paper_id)
+);
+CREATE TABLE public.venue (
+  venue_id integer NOT NULL DEFAULT nextval('venue_venue_id_seq'::regclass),
+  name character varying NOT NULL,
+  publisher character varying,
+  impact_factor numeric,
+  CONSTRAINT venue_pkey PRIMARY KEY (venue_id)
+);

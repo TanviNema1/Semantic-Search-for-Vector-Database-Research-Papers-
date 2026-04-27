@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.npm
+
+# Environment variables (NEVER upload these - contains API keys!)
+.env
+backend/.env
+*.env.local
+*.env.production
+
+# Large dataset files
+backend/arxiv-metadata-oai-snapshot.json
+backend/*.zip
+backend/*.json.gz
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build outputs
+dist/
+build/
+.next/

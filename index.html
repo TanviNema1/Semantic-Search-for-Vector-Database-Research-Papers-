@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semantic Lab – Research Engine</title>
+<meta name="description" content="AI-powered semantic search engine for research papers. Explore 1.2M+ papers with vector embeddings, analytics, and personal library management.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">Semantic Lab</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <span class="material-icons">dashboard</span><span>Dashboard</span>
+      </a>
+      <a class="nav-item" data-page="search" onclick="navigate('search')">
+        <span class="material-icons">search</span><span>Search</span>
+      </a>
+      <a class="nav-item" data-page="analytics" onclick="navigate('analytics')">
+        <span class="material-icons">insights</span><span>Analytics</span>
+      </a>
+      <a class="nav-item" data-page="library" onclick="navigate('library')">
+        <span class="material-icons">library_books</span><span>Library</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">AT</div>
+        <div class="user-info">
+          <div class="user-name">Dr. Aris Thorne</div>
+          <div class="user-role">Senior Fellow</div>
+        </div>
+      </div>
+      <div class="usage-bar">
+        <div class="usage-label"><span>Usage</span><span>74.2k / 100k</span></div>
+        <div class="usage-track"><div class="usage-fill" style="width:74.2%"></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="menu-btn" onclick="toggleSidebar()"><span class="material-icons">menu</span></button>
+      <div class="topbar-title" id="topbar-title">Executive Dashboard</div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="notif-btn" title="Notifications" onclick="togglePanel('notif-panel')">
+          <span class="material-icons">notifications_none</span>
+          <span class="notif-badge" id="notif-badge">3</span>
+        </button>
+        <button class="icon-btn" title="Settings" onclick="togglePanel('settings-panel')">
+          <span class="material-icons">settings</span>
+        </button>
+        <div class="user-chip" onclick="openProfile()">
+          <div class="chip-avatar">AT</div>
+          <span id="chip-name">Dr. Aris Thorne</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Pages -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-inner">
+        <div class="page-header">
+          <h1>Semantic Research Engine</h1>
+          <div class="tab-row" id="dash-tabs">
+            <button class="tab active" onclick="switchDashTab('overview',this)">Overview</button>
+            <button class="tab" onclick="switchDashTab('datasets',this)">Datasets</button>
+            <button class="tab" onclick="switchDashTab('pipelines',this)">Pipelines</button>
+          </div>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="tab-overview">
+          <div class="stats-grid">
+            <div class="stat-card glass">
+              <div class="stat-icon blue"><span class="material-icons">article</span></div>
+              <div class="stat-val" id="stat-papers">…</div>
+              <div class="stat-label">Total Papers Indexed</div>
+              <div class="stat-delta pos" id="stat-papers-delta">loading…</div>
+            </div>
+            <div class="stat-card glass">
+              <div class="stat-icon teal"><span class="material-icons">search</span></div>
+              <div class="stat-val" id="stat-queries">…</div>
+              <div class="stat-label">Semantic Queries / Day</div>
+              <div class="stat-delta pos" id="stat-queries-delta">loading…</div>
+            </div>
+            <div class="stat-card glass">
+              <div class="stat-icon violet"><span class="material-icons">groups</span></div>
+              <div class="stat-val" id="stat-researchers">…</div>
+              <div class="stat-label">Active Researchers</div>
+              <div class="stat-delta pos">+312 this month</div>
+            </div>
+            <div class="stat-card glass">
+              <div class="stat-icon amber"><span class="material-icons">auto_awesome</span></div>
+              <div class="stat-val" id="stat-precision">…</div>
+              <div class="stat-label">Avg. Precision Score</div>
+              <div class="stat-delta pos">↑ 0.012 vs. last week</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datasets Tab -->
+        <div id="tab-datasets" style="display:none">
+          <div class="datasets-grid" id="datasets-grid"></div>
+        </div>
+
+        <!-- Pipelines Tab -->
+        <div id="tab-pipelines" style="display:none">
+          <div class="pipelines-list" id="pipelines-list"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card glass">
+            <div class="card-header">
+              <span class="material-icons">timeline</span>
+              Search Volume Trends
+            </div>
+            <canvas id="trendChart" height="200"></canvas>
+          </div>
+          <div class="card glass">
+            <div class="card-header">
+              <span class="material-icons">bar_chart</span>
+              Top Categories
+            </div>
+            <canvas id="catChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="card-header">
+            <span class="material-icons">schedule</span>
+            Recent Papers
+            <button class="btn-ghost ml-auto" onclick="navigate('search')">View All</button>
+          </div>
+          <div class="paper-list" id="recent-papers"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Page -->
+    <div class="page" id="page-search">
+      <div class="page-inner">
+        <div class="page-header">
+          <h1>Semantic Search</h1>
+          <p class="subtitle">Vector-powered research discovery across 1.2M+ papers</p>
+        </div>
+        <div class="search-bar glass">
+          <span class="material-icons search-ico">search</span>
+          <input type="text" id="searchInput" placeholder="e.g. attention mechanisms in transformers..." onkeyup="handleSearch(event)">
+          <button class="btn-primary" onclick="runSearch()">Search</button>
+        </div>
+        <div class="insight-banner glass" id="insight-banner" style="display:none">
+          <span class="material-icons">auto_awesome</span>
+          <span id="insight-text"></span>
+        </div>
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>Date Range</label>
+            <select id="dateFilter">
+              <option>All Time</option>
+              <option>Last Year</option>
+              <option>Last 3 Years</option>
+              <option>Last 5 Years</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Category</label>
+            <select id="catFilter">
+              <option>All Categories</option>
+              <option>Machine Learning</option>
+              <option>Computer Vision</option>
+              <option>NLP</option>
+              <option>Robotics</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Sort By</label>
+            <select id="sortFilter">
+              <option>Relevance</option>
+              <option>Date (Newest)</option>
+              <option>Citation Count</option>
+            </select>
+          </div>
+        </div>
+        <div id="search-results" class="paper-list"></div>
+        <div class="topic-dist card glass" style="margin-top:24px">
+          <div class="card-header"><span class="material-icons">bubble_chart</span>Global Topic Distribution</div>
+          <canvas id="topicChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics Page -->
+    <div class="page" id="page-analytics">
+      <div class="page-inner">
+        <div class="page-header">
+          <h1>Analytics Intelligence Hub</h1>
+          <p class="subtitle">System health, performance metrics, and semantic drift detection.</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card glass">
+            <div class="stat-icon teal"><span class="material-icons">speed</span></div>
+            <div class="stat-val">42ms</div>
+            <div class="stat-label">Avg Query Latency</div>
+            <div class="stat-delta pos">↓ 3ms improved</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon blue"><span class="material-icons">precision_manufacturing</span></div>
+            <div class="stat-val">96.4%</div>
+            <div class="stat-label">Model Precision</div>
+            <div class="stat-delta pos">+0.8% this sprint</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon violet"><span class="material-icons">scatter_plot</span></div>
+            <div class="stat-val">0.023</div>
+            <div class="stat-label">Token Variance</div>
+            <div class="stat-delta neg">+0.002 drift detected</div>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="card-header"><span class="material-icons">moving</span>Embedding Drift – Cosine Similarity Variance</div>
+          <canvas id="driftChart" height="200"></canvas>
+        </div>
+
+        <div class="card glass" style="margin-top:24px">
+          <div class="card-header"><span class="material-icons">grid_on</span>Search Latency Heatmap</div>
+          <div id="heatmap" class="heatmap-grid"></div>
+        </div>
+
+        <div class="card glass" style="margin-top:24px">
+          <div class="card-header"><span class="material-icons">model_training</span>Model Performance Comparison</div>
+          <div class="model-list" id="model-list">
+            <div class="model-card">
+              <div class="model-header">
+                <span class="badge badge-blue">PRIMARY</span>
+                <span class="model-name">Vector-Core-3.0</span>
+              </div>
+              <div class="model-sub">Dense Embedding | 1536-dim</div>
+              <div class="model-bar-wrap">
+                <div class="model-bar" style="width:96.4%"></div>
+              </div>
+              <div class="model-score">96.4% precision</div>
+            </div>
+            <div class="model-card">
+              <div class="model-header">
+                <span class="badge badge-amber">STABLE</span>
+                <span class="model-name">Legacy-Lite-2.4</span>
+              </div>
+              <div class="model-sub">Sparse Tensors | 768-dim</div>
+              <div class="model-bar-wrap">
+                <div class="model-bar bar-amber" style="width:81.2%"></div>
+              </div>
+              <div class="model-score">81.2% precision</div>
+            </div>
+            <div class="model-card">
+              <div class="model-header">
+                <span class="badge badge-violet">EXPERIMENTAL</span>
+                <span class="model-name">Experimental-X1</span>
+              </div>
+              <div class="model-sub">Hybrid MoE | 2048-dim</div>
+              <div class="model-bar-wrap">
+                <div class="model-bar bar-violet" style="width:98.1%"></div>
+              </div>
+              <div class="model-score">98.1% precision</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card glass" style="margin-top:24px">
+          <div class="card-header"><span class="material-icons">cloud</span>Semantic Intent Clouds</div>
+          <div class="intent-cloud" id="intent-cloud"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Library Page -->
+    <div class="page" id="page-library">
+      <div class="page-inner">
+        <div class="page-header">
+          <h1>Personal Library</h1>
+          <p class="subtitle">Your curated knowledge repository</p>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="card glass">
+              <div class="card-header"><span class="material-icons">history</span>Search History</div>
+              <div class="history-list" id="history-list">
+                <div class="history-item" onclick="navigate('search'); document.getElementById('searchInput').value='Neural Network Topology'; runSearch()">
+                  <span class="material-icons hist-ico">search</span>
+                  <div>
+                    <div class="hist-query">Neural Network Topology</div>
+                    <div class="hist-meta">2 hours ago • 14 results</div>
+                  </div>
+                </div>
+                <div class="history-item" onclick="navigate('search'); document.getElementById('searchInput').value='Quantum Error Correction'; runSearch()">
+                  <span class="material-icons hist-ico">search</span>
+                  <div>
+                    <div class="hist-query">Quantum Error Correction</div>
+                    <div class="hist-meta">Yesterday • 42 results</div>
+                  </div>
+                </div>
+                <div class="history-item" onclick="navigate('search'); document.getElementById('searchInput').value='Vector Embeddings Ethics'; runSearch()">
+                  <span class="material-icons hist-ico">search</span>
+                  <div>
+                    <div class="hist-query">Vector Embeddings Ethics</div>
+                    <div class="hist-meta">3 days ago • 8 results</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card glass" style="margin-top:24px">
+              <div class="card-header"><span class="material-icons">rate_review</span>Feedback Log</div>
+              <div class="feedback-list" id="feedback-list">
+                <div class="feedback-item">
+                  <span class="badge badge-teal">EXCELLENT</span>
+                  <div class="feedback-body">Query: "Latent Diffusion Models" <span class="feedback-date">May 14</span></div>
+                </div>
+                <div class="feedback-item">
+                  <span class="badge badge-amber">CLARIFICATION</span>
+                  <div class="feedback-body">Paper: "Sparse Autoencoders" <span class="feedback-date">May 12</span></div>
+                </div>
+                <div class="feedback-item">
+                  <span class="badge badge-violet">REPORTED</span>
+                  <div class="feedback-body">Paper: "Graph Signal Processing" <span class="feedback-date">May 10</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card glass">
+              <div class="card-header"><span class="material-icons">bookmark</span>Saved Papers</div>
+              <div class="saved-list" id="saved-papers"></div>
+            </div>
+
+            <div class="card glass" style="margin-top:24px">
+              <div class="card-header"><span class="material-icons">auto_awesome</span>Vector Matches</div>
+              <div class="vector-matches">
+                <div class="vm-item" onclick="openPaper('vm1')">
+                  <div class="vm-title">Efficient Transformer Architecture: A Survey</div>
+                  <div class="vm-reason">Based on your interest in 'Attention Is All You Need' and 'Neural Topology'</div>
+                </div>
+                <div class="vm-item" onclick="openPaper('vm2')">
+                  <div class="vm-title">The Ethics of Foundational Models</div>
+                  <div class="vm-reason">Suggested following your search on 'Vector Embeddings Ethics' from Tuesday.</div>
+                </div>
+                <div class="vm-item" onclick="openPaper('vm3')">
+                  <div class="vm-title">Sparse Matrices in Machine Learning</div>
+                  <div class="vm-reason">Structural similarity found with your recently highlighted passages.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paper Detail Page -->
+    <div class="page" id="page-paper">
+      <div class="page-inner">
+        <button class="back-btn" onclick="goBack()"><span class="material-icons">arrow_back</span> Back</button>
+        <div class="paper-detail glass" id="paper-detail-content"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Login Overlay -->
+<div id="login-overlay" style="position:fixed;inset:0;z-index:999;background:linear-gradient(135deg,#1a1c2e 0%,#2d1b69 50%,#0d2137 100%);display:flex;align-items:center;justify-content:center">
+  <div style="width:420px;background:rgba(255,255,255,0.07);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,0.15);border-radius:24px;padding:48px;color:#fff;box-shadow:0 40px 80px rgba(0,0,0,0.5)">
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="font-size:40px;margin-bottom:8px">⬡</div>
+      <div style="font-size:24px;font-weight:700;letter-spacing:-0.5px">Semantic Lab</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:4px">Research Intelligence Platform</div>
+    </div>
+    <div style="background:rgba(63,81,181,0.15);border:1px solid rgba(63,81,181,0.3);border-radius:12px;padding:14px 16px;margin-bottom:24px;font-size:12px">
+      <div style="font-weight:700;color:#7986cb;margin-bottom:6px">🔑 Demo Credentials</div>
+      <div style="color:rgba(255,255,255,0.8)">Email: &nbsp;<strong>athorne@semai.org</strong></div>
+      <div style="color:rgba(255,255,255,0.8)">Password: &nbsp;<strong>demo1234</strong></div>
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px">Email</label>
+      <input id="login-email" type="email" value="athorne@semai.org" style="width:100%;margin-top:6px;padding:12px 16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;outline:none;font-family:Inter,sans-serif">
+    </div>
+    <div style="margin-bottom:24px">
+      <label style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px">Password</label>
+      <input id="login-pass" type="password" value="demo1234" style="width:100%;margin-top:6px;padding:12px 16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;outline:none;font-family:Inter,sans-serif">
+    </div>
+    <button onclick="doLogin()" style="width:100%;padding:14px;background:linear-gradient(135deg,#3F51B5,#673AB7);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.3px;transition:opacity .2s" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">Sign In →</button>
+    <div id="login-err" style="color:#f48fb1;font-size:12px;text-align:center;margin-top:12px;display:none">Invalid credentials. Use the demo credentials above.</div>
+    <div style="text-align:center;margin-top:20px;font-size:12px;color:rgba(255,255,255,0.3)">Semantic Research Engine v2.0 · Supabase Backend</div>
+  </div>
+</div>
+
+<!-- Notifications Panel -->
+<div id="notif-panel" class="side-panel glass" style="display:none">
+  <div class="panel-header">
+    <span class="material-icons" style="color:var(--primary)">notifications</span>
+    <span>Notifications</span>
+    <button class="panel-close" onclick="togglePanel('notif-panel')">✕</button>
+  </div>
+  <div class="notif-list">
+    <div class="notif-item unread" onclick="navigate('analytics');togglePanel('notif-panel')">
+      <div class="notif-icon" style="background:rgba(0,150,136,0.12);color:#009688"><span class="material-icons">moving</span></div>
+      <div><div class="notif-title">Embedding Drift Detected</div><div class="notif-meta">Cosine similarity dropped to 0.87 · 2 min ago</div></div>
+    </div>
+    <div class="notif-item unread" onclick="navigate('search');document.getElementById('searchInput').value='transformer attention';runSearch();togglePanel('notif-panel')">
+      <div class="notif-icon" style="background:rgba(63,81,181,0.12);color:#3F51B5"><span class="material-icons">auto_awesome</span></div>
+      <div><div class="notif-title">5 new papers indexed</div><div class="notif-meta">Transformer + Attention category · 15 min ago</div></div>
+    </div>
+    <div class="notif-item unread" onclick="navigate('library');togglePanel('notif-panel')">
+      <div class="notif-icon" style="background:rgba(255,179,0,0.12);color:#b37e00"><span class="material-icons">bookmark</span></div>
+      <div><div class="notif-title">Saved paper updated</div><div class="notif-meta">"Attention Is All You Need" v4 available · 1 hr ago</div></div>
+    </div>
+    <div class="notif-item" onclick="navigate('analytics');togglePanel('notif-panel')">
+      <div class="notif-icon" style="background:rgba(103,58,183,0.12);color:#673AB7"><span class="material-icons">speed</span></div>
+      <div><div class="notif-title">Query latency improved</div><div class="notif-meta">Avg dropped from 52ms → 38ms · 3 hrs ago</div></div>
+    </div>
+    <div class="notif-item" onclick="togglePanel('notif-panel')">
+      <div class="notif-icon" style="background:rgba(233,30,99,0.12);color:#E91E63"><span class="material-icons">model_training</span></div>
+      <div><div class="notif-title">Model retrain complete</div><div class="notif-meta">Vector-Core-3.0 updated · Yesterday</div></div>
+    </div>
+  </div>
+  <button class="btn-ghost" style="width:100%;margin-top:12px" onclick="clearNotifs()">Mark all as read</button>
+</div>
+
+<!-- Settings Panel -->
+<div id="settings-panel" class="side-panel glass" style="display:none">
+  <div class="panel-header">
+    <span class="material-icons" style="color:var(--primary)">settings</span>
+    <span>Settings</span>
+    <button class="panel-close" onclick="togglePanel('settings-panel')">✕</button>
+  </div>
+  <div class="settings-section">
+    <div class="settings-label">ACCOUNT</div>
+    <div class="settings-row" onclick="openProfile()">
+      <span class="material-icons">person</span> Profile &amp; Account
+      <span class="material-icons" style="margin-left:auto;font-size:16px">chevron_right</span>
+    </div>
+    <div class="settings-row" onclick="alert('Email preferences saved!')">
+      <span class="material-icons">email</span> Email Notifications
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" checked onchange="this.parentElement.style.opacity=this.checked?1:.5"><span class="toggle-slider"></span></label>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-label">APPEARANCE</div>
+    <div class="settings-row">
+      <span class="material-icons">dark_mode</span> Dark Mode
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" onchange="toggleDarkMode(this.checked)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="settings-row">
+      <span class="material-icons">text_fields</span> Compact View
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" onchange="document.body.classList.toggle('compact',this.checked)"><span class="toggle-slider"></span></label>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-label">SEARCH ENGINE</div>
+    <div class="settings-row">
+      <span class="material-icons">psychology</span> Semantic Expansion
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+    </div>
+    <div class="settings-row">
+      <span class="material-icons">history</span> Save Search History
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+    </div>
+    <div class="settings-row">
+      <span class="material-icons">tune</span> Results per page
+      <select style="margin-left:auto;border:1px solid var(--outline-var);border-radius:6px;padding:4px 8px;font-size:12px;background:var(--surface)">
+        <option>10</option><option selected>20</option><option>50</option>
+      </select>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-label">DATABASE</div>
+    <div class="settings-row" onclick="alert('Connected: pppfhriebmbitjnhcefy.supabase.co\n50 papers · 6 categories · 24 citations')">
+      <span class="material-icons">storage</span> Supabase Connection
+      <span style="margin-left:auto;font-size:11px;font-weight:700;color:#009688">● LIVE</span>
+    </div>
+    <div class="settings-row" onclick="navigate('analytics');togglePanel('settings-panel')">
+      <span class="material-icons">analytics</span> View Analytics
+      <span class="material-icons" style="margin-left:auto;font-size:16px">chevron_right</span>
+    </div>
+  </div>
+  <button class="btn-primary" style="width:100%;margin-top:20px" onclick="doLogout()">Sign Out</button>
+</div>
+
+<!-- Profile Modal -->
+<div id="profile-modal" class="modal-overlay" onclick="closeProfile()">
+  <div class="modal glass" onclick="event.stopPropagation()" style="max-width:440px">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--tertiary));color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">AT</div>
+      <div style="font-size:20px;font-weight:700">Dr. Aris Thorne</div>
+      <div style="font-size:13px;color:var(--on-surface-var)">Senior Fellow · Semantics AI Institute</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px">
+      <div style="display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface-low);border-radius:10px">
+        <span class="material-icons" style="color:var(--primary)">email</span>
+        <div><div style="font-size:11px;color:var(--on-surface-var)">Email</div><div style="font-size:14px;font-weight:600">athorne@semai.org</div></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface-low);border-radius:10px">
+        <span class="material-icons" style="color:var(--primary)">badge</span>
+        <div><div style="font-size:11px;color:var(--on-surface-var)">Role</div><div style="font-size:14px;font-weight:600">Senior Research Fellow</div></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface-low);border-radius:10px">
+        <span class="material-icons" style="color:var(--secondary)">bookmark</span>
+        <div><div style="font-size:11px;color:var(--on-surface-var)">Saved Papers</div><div style="font-size:14px;font-weight:600" id="profile-saved-count">4 papers</div></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface-low);border-radius:10px">
+        <span class="material-icons" style="color:var(--tertiary)">search</span>
+        <div><div style="font-size:11px;color:var(--on-surface-var)">Total Searches</div><div style="font-size:14px;font-weight:600" id="profile-search-count">5 queries</div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-primary" style="flex:1" onclick="closeProfile()">Close</button>
+      <button class="btn-ghost" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- Paper Detail Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal()">
+  <div class="modal glass" onclick="event.stopPropagation()" id="modal-content"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
